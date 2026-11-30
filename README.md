@@ -121,6 +121,12 @@ snakemake --use-conda --cores 10 --config tools=kmer
 
 ## tested tools
 We have tested the confidence of our methods to see if we can trust the result. In this case, we create 4 sample 0/30 (no contamination), 1/30 (contamination 1 by 30), 5/30 (contamination 5 by 30) and 15/30 (contamination 15 by 30).
-<img width="4200" height="2400" alt="detection_contamination_blast" src="https://github.com/user-attachments/assets/6ddfa009-9fbf-4f88-b3c1-529177ffa735" />
-<img width="3600" height="2400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/912477bd-1de4-444e-b300-bd7d99557f63" />
+
+Blast method:
+
+<img width="800" height="400" alt="detection_contamination_blast" src="https://github.com/user-attachments/assets/6ddfa009-9fbf-4f88-b3c1-529177ffa735" />
+
+Kraken method:
+
+<img width="800" height="400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/912477bd-1de4-444e-b300-bd7d99557f63" />
 
