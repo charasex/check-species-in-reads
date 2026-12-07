@@ -3,3 +3,5 @@ Leporinus_acutidens	M	Leporinus_acutidens_male-LACU-M_R1_001.fastq.gz	Leporinus_
 Leporinus_acutidens	F	Leporinus_acutidens_female-LACU-F_R1_001.fastq.gz	Leporinus_acutidens_female-LACU-F_R2_001.fastq.gz
 Leporinus_friderici	M	Leporinus_friderici_male-LFRI-M_R1_001.fastq.gz	Leporinus_friderici_male-LFRI-M_R2_001.fastq.gz
 Leporinus_friderici	F	Leporinus_friderici_female-LFRI-F_R1_001.fastq.gz	Leporinus_friderici_female-LFRI-F_R2_001.fastq.gz
+Hemiodus_unimaculatus	M	Hemiodus_unimaculatus_male-HEUN-M_R1_001.fastq.gz	Hemiodus_unimaculatus_male-HEUN-M_R2_001.fastq.gz
+Hemiodus_unimaculatus	F	Hemiodus_unimaculatus_female-HEUN-F_R1_001.fastq.gz	Hemiodus_unimaculatus_female-HEUN-F_R2_001.fastq.gz

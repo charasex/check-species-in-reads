@@ -158,3 +158,7 @@ Kraken method:
 
 <img width="800" height="400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/912477bd-1de4-444e-b300-bd7d99557f63" />
 
+
+
+TODO:
+- faire un script qui permet de directement dire que les données sont OK !
