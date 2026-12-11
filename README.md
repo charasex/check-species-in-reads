@@ -1,6 +1,6 @@
 # check-species-in-reads
 
-A Snakemake workflow to verify species identity and screen for cross-species contamination in paired-end sequencing reads. 
+A Snakemake workflow to verify species identity and screen for cross-species contamination in paired-end sequencing reads "PoolSeq". 
 
 The pipeline supports two selectable approaches configured via `config/config.yaml`:
 1. **Taxonomic classification (`kraken`)**: Builds a custom Kraken2 database from a reference FASTA (e.g., BOLD) and classifies paired-end reads.
@@ -133,7 +133,6 @@ snakemake --use-conda --cores 10 --config tools=kraken
 snakemake --use-conda --cores 10 --config tools=kmer
 ```
 
----
 
 ## Outputs
 
@@ -147,18 +146,34 @@ snakemake --use-conda --cores 10 --config tools=kmer
   * **For kraken2**: `<OUTDIR>/PoolSeq_check/plots/<species>_<sex>_kraken.png`
   * **For K-mer mode**: `<OUTDIR>/PoolSeq_check/plots/<species>_<sex>_blast.png`
 
-## tested tools
-We have tested the confidence of our methods to see if we can trust the result. In this case, we create 4 sample 0/30 (no contamination), 1/30 (contamination 1 by 30), 5/30 (contamination 5 by 30) and 15/30 (contamination 15 by 30).
+
+## tested fiability of tools
+We have tested the confidence, the specificity and sensibility of our methods to see if we can trust the result. 
+In this case, we create 5 sample (based on pool of 30 individus):
+
+| Condition | Composition (Contaminant / target) | Proportion of contaminant expected | Role |
+| :--- | :--- | :---: | :--- |
+| **`0/30`** (`0:30`) | 0 *L. friderici* + 30 *L. acutidens* | **0,0 %** (`0.00`) | Negative control (pure target species) |
+| **`1/30`** (`1:30`) | 1 *L. friderici* + 29 *L. acutidens* | **3,3 %** (`0.03`) | Low contamination (1 individu) |
+| **`5/30`** (`5:30`) | 5 *L. friderici* + 25 *L. acutidens* | **16,7 %** (`0.17`) | Medium contamination |
+| **`15/30`** (`15:30`) | 15 *L. friderici* + 15 *L. acutidens* | **50,0 %** (`0.50`) | 50%/50% of contaminant and target |
+| **`30/0`** (`30:0`) | 30 *L. friderici* + 0 *L. acutidens* | **100,0 %** (`1.00`) | reverse positive control (pure contaminant) |
+
+
+### results
 
 Blast method:
 
-<img width="800" height="400" alt="detection_contamination_blast" src="https://github.com/user-attachments/assets/6ddfa009-9fbf-4f88-b3c1-529177ffa735" />
+<img width="800" height="400" alt="detection_contamination_blast" src="https://github.com/user-attachments/assets/b596fd79-9ba0-4aac-be56-19c3e8ad0d38" />
 
 Kraken method:
 
-<img width="800" height="400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/912477bd-1de4-444e-b300-bd7d99557f63" />
+<img width="800" height="400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/db87d38a-234d-438f-ab24-a977e1c6817d" />
 
 
 
+
+
+---
 TODO:
 - faire un script qui permet de directement dire que les données sont OK !
