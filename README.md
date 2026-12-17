@@ -50,9 +50,16 @@ All bioinformatics dependencies (`kraken2`, `kmtricks`, `back_to_sequences`, `sp
 
 ## Installation
 
+First you have to clone the github repository where you wish to run analyses.
+```bash
+git clone https://github.com/charasex/check-species-in-reads.git
+cd check-species-in-reads
+```
+
 You can use directly the same environment than mine with:
 ```bash
-conda create -f environment.yaml
+conda env create -f snakemake.yaml
+conda activate snakemake 
 ```
 * **Note**: Or create your own environment that work with my pipeline.
 
@@ -289,3 +296,5 @@ Requires R with the packages `dplyr`, `stringr` and `jsonlite` (already in `work
 
 
 ---
+## TODO
+- add section testing
