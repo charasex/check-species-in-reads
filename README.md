@@ -12,24 +12,29 @@ The pipeline supports two selectable approaches configured via `config/config.ya
 
 ```text
 check-species-in-reads/
-├── snakefile                  # Main workflow entry point
 ├── run_snakemake.sh           # Bash script to run in background the pipeline
+├── environment.yaml           # For creating automatically the adapted conda environment 
+├── profiles/
+    └── slurm/config.yaml      # Snakemake profile for SLURM
 ├── config/
 │   ├── config.yaml            # Workflow parameters and paths
 │   └── samples.tsv            # Sample metadata sheet (species, sex, R1, R2)
 └── workflow/
+    ├── snakefile              # Main workflow entry point
     ├── envs/
     │   ├── kmer.yaml          # Conda environment for the k-mer workflow
     │   ├── kraken.yaml        # Conda environment for the Kraken2 workflow
     │   └── r_plots.yaml       # Conda environment with package R for plot
     ├── rules/
-    │    ├── checksum.smk       # Rules for check the integrity of input
-    │    ├── kmers.smk          # Rules for kmtricks, SPAdes, and BLASTn
-    │    ├── kraken.smk         # Rules for Kraken2 DB creation and classification
-    │    └── plot_result.smk    # Rules for plotting result of output of kraken and blast
+    │    ├── checksum.smk         # Rules for check the integrity of input
+    │    ├── kmers.smk            # Rules for kmtricks, SPAdes, and BLASTn
+    │    ├── kraken.smk           # Rules for Kraken2 DB creation and classification
+    │    ├── quality_summary.smk  # Rules for the quality verdict (JSON) of each sample
+    │    └── plot_result.smk      # Rules for plotting result of output of kraken and blast
     └── scripts/
         ├── plot_result_blast.R    # Script for generate plot
-        └── plot_result_kraken.R   # Script for generate plot
+        ├── plot_result_kraken.R   # Script for generate plot
+        └── quality_summary.R      # Script that decides GOOD/BAD and writes the JSON
 ```
 
 ---
@@ -42,6 +47,14 @@ check-species-in-reads/
 All bioinformatics dependencies (`kraken2`, `kmtricks`, `back_to_sequences`, `spades`, `blast`) are automatically installed and managed per rule via `--use-conda`.
 
 ---
+
+## Installation
+
+You can use directly the same environment than mine with:
+```bash
+conda create -f environment.yaml
+```
+* **Note**: Or create your own environment that work with my pipeline.
 
 ## Configuration
 
@@ -145,6 +158,9 @@ snakemake --use-conda --cores 10 --config tools=kmer
 * **Per-sample Plot**
   * **For kraken2**: `<OUTDIR>/PoolSeq_check/plots/<species>_<sex>_kraken.png`
   * **For K-mer mode**: `<OUTDIR>/PoolSeq_check/plots/<species>_<sex>_blast.png`
+* **Quality verdict** (see [Quality verdict](#quality-verdict)):
+  * **Per sample**: `<OUTDIR>/<species_id>/PoolSeq_check/<species>_<sex>_quality.json`
+  * **All samples**: `<OUTDIR>/PoolSeq_quality_summary.json` and `<OUTDIR>/PoolSeq_quality_summary.tsv`
 
 
 ## tested fiability of tools
@@ -160,7 +176,7 @@ In this case, we create 5 sample (based on pool of 30 individus):
 | **`30/0`** (`30:0`) | 30 *L. friderici* + 0 *L. acutidens* | **100,0 %** (`1.00`) | reverse positive control (pure contaminant) |
 
 
-### results
+### Results
 
 Blast method:
 
@@ -171,9 +187,105 @@ Kraken method:
 <img width="800" height="400" alt="kraken_taux_et_proportion" src="https://github.com/user-attachments/assets/db87d38a-234d-438f-ab24-a977e1c6817d" />
 
 
+## Quality verdict
 
+The plots have to be read by eye. In addition, the workflow now gives an **automatic verdict** for each sample:
+is the PoolSeq the expected species, and if not, is it a **contamination** or the **wrong species**?
+The verdict is computed from the same Kraken2 report and/or BLAST table as the plots, with the same filters,
+so the plots and the verdict always describe the same numbers.
+
+### Output files
+
+| File | Content |
+| :--- | :--- |
+| `<OUTDIR>/<species>/PoolSeq_check/<species>_<sex>_quality.json` | verdict of one sample (details below) |
+| `<OUTDIR>/PoolSeq_quality_summary.json` | the verdicts of all samples in one file |
+| `<OUTDIR>/PoolSeq_quality_summary.tsv` | one line per sample, can be opened in Excel / LibreOffice |
+
+### How the verdict is decided
+
+The expected species is the `species_id` of `config/samples.tsv`. For each tool, the signal of every species is converted to
+a percentage (Kraken2: k-mers assigned at species level; BLAST: sequenced bases of the contigs, i.e. contig length x coverage).
+
+| `status` | `quality` | Rule (default thresholds) |
+| :--- | :---: | :--- |
+| `OK` | `GOOD` | expected species >= 50 % **and** other species < 2 % (1 foreign individual out of 50) |
+| `CONTAMINATION` | `BAD` | expected species >= 50 % **but** other species >= 2 % |
+| `WRONG_SPECIES` | `BAD` | expected species < 50 %: another species dominates |
+| `NO_DATA` | `UNKNOWN` | empty Kraken2 report, or no BLAST hit passing the filters (>= 150 bp, >= 95 % identity) |
+
+* Other species below 1 % are considered background noise and are **not** counted as contamination
+  (Kraken2 can assign a few reads to close relatives).
+* With `tools: both`, the **most severe** verdict of the two tools is kept (`WRONG_SPECIES` > `CONTAMINATION` > `OK`).
+  If the two tools disagree, `tools_agree` is `false` and `needs_review` is `true`: look at the plots of this sample.
+* Species names are compared ignoring case and `_` vs space. If the name of your species in the NCBI taxonomy used by Kraken2
+  is different from your `species_id` (synonym), declare it with `quality: aliases:` (see below), otherwise the
+  expected species would be counted as absent.
+
+### Example of `*_quality.json`
+
+```json
+{
+  "sample": "Leporinus_acutidens_M",
+  "expected_species": "Leporinus acutidens",
+  "sex": "M",
+  "quality": "GOOD",
+  "status": "OK",
+  "tools_agree": true,
+  "needs_review": false,
+  "message": "Species confirmed: Leporinus acutidens dominates the reads. kraken: Leporinus acutidens 99.0%, other species 1.0% | blast: Leporinus acutidens 99.4%, other species 0.6%",
+  "thresholds": { "max_contamination_pct": 2, "min_target_pct": 5, "noise_floor_pct": 0.5, "min_kraken_assigned": 100 },
+  "kraken": {
+    "status": "OK", "unit": "k-mers",
+    "target_pct": 98.99, "contamination_pct": 1.01, "noise_pct": 0,
+    "dominant_species": "Leporinus friderici", "dominant_pct": 1.01,
+    "top_species": [
+      { "species": "Leporinus acutidens", "value": 9800, "pct": 98.99, "is_target": true },
+      { "species": "Leporinus friderici", "value": 100,  "pct": 1.01,  "is_target": false }
+    ]
+  },
+  "blast": { "status": "OK", "unit": "bases", "target_pct": 99.426, "contamination_pct": 0.574, "...": "same fields as kraken, plus n_contigs per species" }
+}
+```
+
+* `quality`: the short answer (`GOOD`, `BAD` or `UNKNOWN`).
+* `status`: the reason (`OK`, `CONTAMINATION`, `WRONG_SPECIES`, `NO_DATA`).
+* `kraken` / `blast`: detail per tool (absent if the tool was not run). `top_species` lists the 10 main species.
+* `thresholds`: the values used, so a verdict can always be interpreted later.
+
+### Changing the thresholds (optional)
+
+The defaults above are used if nothing is written. To change them, add this block to `config/config.yaml`:
+
+```yaml
+quality:
+  max_contamination_pct: 2   # % of other species from which the sample is called CONTAMINATION (2 % = 1/50)
+  min_target_pct: 50         # below this % of the expected species -> WRONG_SPECIES
+  noise_floor_pct: 1         # other species below this % are ignored (noise)
+  min_kraken_assigned: 100   # minimum species-level k-mers for Kraken2 to be trusted
+  # aliases:                 # optional: other names of a species in the taxonomy
+  #   Leporinus_acutidens: ["Other name in NCBI taxonomy"]
+```
+
+> **Note:** these thresholds are a choice, not a measured limit. Calibrate `max_contamination_pct` with the control samples
+> of the section [tested fiability of tools](#tested-fiability-of-tools): it must be above what the negative control (`0/30`)
+> shows, and below the proportion you want to detect (`1/30` = 3.3 %).
+
+### Run the script alone
+
+The script can also be used outside Snakemake, on any Kraken2 report / BLAST table:
+
+```bash
+Rscript workflow/scripts/quality_summary.R \
+  --species Leporinus_acutidens --sex M \
+  --kraken Leporinus_acutidens_M_kraken.report \
+  --blast  Leporinus_acutidens_M_blast_output.tsv \
+  --out    Leporinus_acutidens_M_quality.json
+```
+
+`--kraken` and `--blast` are optional (at least one is required). The thresholds can be given as options
+(`--max_contamination_pct 2 --min_target_pct 5 --noise_floor_pct 0.5 --min_kraken_assigned 100 --aliases "Name 1,Name 2"`).
+Requires R with the packages `dplyr`, `stringr` and `jsonlite` (already in `workflow/envs/r_plots.yaml`).
 
 
 ---
-TODO:
-- faire un script qui permet de directement dire que les données sont OK !
