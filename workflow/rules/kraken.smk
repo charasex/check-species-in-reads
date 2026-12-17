@@ -39,7 +39,7 @@ rule build_db:
         flag = touch("CustomFishDB/build_step.done")
     params:
         db = "CustomFishDB"
-    threads: 8
+    threads: 10
     conda:
         "../envs/kraken.yaml"
     shell:

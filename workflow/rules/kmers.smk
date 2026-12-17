@@ -27,7 +27,7 @@ rule kmtricks_pipeline:
     params:
         run_dir = KMER_DIR + "/resultats_kmtricks",
         size_kmer = config["kmer_size"]
-    threads: 8
+    threads: 10
     conda:
         "../envs/kmer.yaml"
     shell:
