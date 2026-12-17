@@ -1,0 +1,77 @@
+# Snakemake profile for SLURM (Snakemake >= 8, tested with 9.27)
+# Needs the executor plugin in the same environment as snakemake:
+#   pip install snakemake-executor-plugin-slurm
+#   (or: conda install -c bioconda snakemake-executor-plugin-slurm)
+#
+# Usage, from the root of the repository:
+#   snakemake --profile profiles/slurm
+# (do NOT add --cores on the command line: it would override the value below)
+
+executor: slurm
+use-conda: true
+jobs: 25                      # max number of jobs submitted at the same time
+latency-wait: 100 # Wait N seconds for output files due to latency
+retries: 6 # Retry jobs N times.
+
+# Upper bound on the threads any single rule may claim. This is NOT a limit on
+# concurrency (that is `jobs:`), and it must be >= the largest value in set-threads:
+# `--cores N` clamps every rule's threads to N even in cluster mode, so a stray
+# `--cores 1` on the command line silently drops all of set-threads to 1.
+cores: 64
+
+
+latency-wait: 60              # seconds to wait for output files on the shared filesystem
+max-status-checks-per-second: 1
+rerun-incomplete: true
+keep-going: true              # one failed sample does not stop the others
+printshellcmds: true
+conda-frontend: mamba
+
+# Default resources of every job. `runtime` is in MINUTES, `mem_mb` in MB.
+# The number of CPUs comes from `threads:` of each rule (kraken 10, spades 10, ...).
+default-resources:
+  mem_mb: 4000
+  runtime: 120
+  # Uncomment and edit if your cluster needs them (ask your admin / see `sinfo`, `sacctmgr`):
+  # slurm_partition: "partition_name"
+  # slurm_account: "account_name"
+
+
+
+set-threads:
+  initial_checksums:         1
+  verify_input_integrity:    1
+  downloadtaxonomy_kraken:   1
+  add_sequence_to_db:        1
+  build_db:                  10
+  run_kraken:                10
+  make_blast_db:             10
+  kmtricks_pipeline:         10
+  kmtricks_dumb:             10
+  back_to_sequences:         10
+  spades_assembly:           10
+  blast_contigs:             10
+  plot_kraken:               1
+  plot_blast:                1
+  quality_summary:           1
+  aggregate_quality:         1
+
+# Resources per rule. These are STARTING VALUES (guesses): after a first run,
+# check the real usage with `seff <jobid>` and adjust.
+set-resources:
+  initial_checksums:         {mem_mb: 2000,  runtime: 120}   # reads the whole FASTQ files
+  verify_input_integrity:    {mem_mb: 2000,  runtime: 120}
+  downloadtaxonomy_kraken:   {mem_mb: 4000,  runtime: 240}
+  add_sequence_to_db:        {mem_mb: 4000,  runtime: 60}
+  build_db:                  {mem_mb: 16000, runtime: 240}
+  run_kraken:                {mem_mb: 16000, runtime: 240}
+  make_blast_db:             {mem_mb: 16000,  runtime: 60}
+  kmtricks_pipeline:         {mem_mb: 16000, runtime: 240}
+  kmtricks_dumb:             {mem_mb: 8000,  runtime: 60}
+  back_to_sequences:         {mem_mb: 8000,  runtime: 240}
+  spades_assembly:           {mem_mb: 32000, runtime: 480}
+  blast_contigs:             {mem_mb: 16000,  runtime: 120}
+  plot_kraken:               {mem_mb: 2000,  runtime: 30}
+  plot_blast:                {mem_mb: 2000,  runtime: 30}
+  quality_summary:           {mem_mb: 2000,  runtime: 30}
+  aggregate_quality:         {mem_mb: 1000,  runtime: 15}
