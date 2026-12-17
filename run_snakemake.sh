@@ -9,12 +9,18 @@
 # --cores 1 here would silently undo the whole of set-threads.
 #SBATCH --mail-user=ishaac.chninak@inrae.fr
 #SBATCH --mail-type=all
-#SBATCH --cpus-per-task=20
-#SBATCH --mem=20GB
-#SBATCH --job-name=kraken
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=10GB
+#SBATCH --account=ichninak
+#SBATCH --partition=workq
+#SBATCH --time=72:00:00
+#SBATCH --job-name=Check_species_in_reads
 #SBATCH --output=log/slurm-%A.out
 
-# species=$1
+# Activate here the environment that contains snakemake + snakemake-executor-plugin-slurm, e.g.:
+# module load conda
+# source activate snakemake
+
 
 # module load snakemake/8.9.0
 # module load snakemake/8.27.1
@@ -24,18 +30,21 @@
 # module load conda
 # source activate snakemake
 
+echo "Running mamba"
+mamba activate snakemake
+echo "Snakemake version"
+snakemake --version
+echo "SLURM version"
+srun --version
+echo "mamba version"
+mamba --version
 
-# echo "Snakemake version"
-# snakemake --version
-# echo "SLURM version"
-# srun --version
-# echo "Conda version"
-# conda --version
+mkdir -p log
 
-# git status
+snakemake -s workflow/snakefile --configfile config/config.yaml \
+--use-conda --conda-frontend mamba --profile profiles/slurm \
+--rerun-incomplete --printshellcmds --unlock 
 
-# mkdir --parents log
-
-# echo "Running Snakemake pipeline for species $species..."
-
-snakemake --configfile config/config.yaml --use-conda --conda-frontend mamba --printshellcmds --cores 10 --rerun-incomplete
+snakemake -s workflow/snakefile --configfile config/config.yaml \
+--use-conda --conda-frontend mamba --profile profiles/slurm \
+--rerun-incomplete --printshellcmds 
