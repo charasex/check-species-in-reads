@@ -10,3 +10,4 @@ dependencies:
   - r-ggplot2
   - r-ggrepel
   - r-patchwork
+  - r-jsonlite
