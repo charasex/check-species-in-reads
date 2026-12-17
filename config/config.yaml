@@ -24,3 +24,10 @@ confidence: 0.15
 
 # Kmer parameters
 kmer_size: 21
+
+
+quality:
+  max_contamination_pct: 2
+  min_target_pct: 5
+  noise_floor_pct: 0.5
+  min_kraken_assigned: 100
